@@ -1,0 +1,33 @@
+PULSOPC - IMPLEMENTACIÓN DE MONITOREO POR COMPUTADOR
+
+Qué cambió:
+- La página web ya no lee el hardware del servidor Render.
+- Cada navegador genera un código de conexión propio.
+- El agente PulsoPC para Windows lee CPU, RAM física, discos fijos, procesos y sistema operativo.
+- El agente envía las métricas a Render cada 2 segundos.
+- El panel muestra solo las métricas asociadas al código de ese navegador.
+
+IMPORTANTE:
+Abrir el enlace web por sí solo no permite medir CPU/RAM/discos reales del PC.
+Cada equipo debe ejecutar el agente local y emparejarlo con el código que aparece en su navegador.
+
+PUBLICAR EN RENDER:
+1. Sube los cambios de todo el repositorio, incluyendo el Dockerfile de la raíz.
+2. Render debe construir el servicio Docker desde la raíz del repositorio.
+3. Espera a que termine el despliegue.
+
+USO DEL AGENTE EN WINDOWS:
+1. Abre PulsoPC en el navegador del computador que vas a monitorear.
+2. Copia el código de conexión que aparece en el panel.
+3. Compila el agente desde la carpeta PulsoPC.Agent con .NET SDK 11 para Windows:
+   dotnet publish -c Release -r win-x64 --self-contained true
+4. Ejecuta PulsoPC.Agent.exe que se genera en bin/Release/net11.0-windows/win-x64/publish/
+5. Pega la URL pública de Render y el código de conexión.
+6. Deja la ventana del agente abierta. El panel se actualiza cada 2 segundos.
+
+SEGURIDAD Y LIMITACIONES:
+- El código de conexión funciona como una clave de acceso a las métricas de ese navegador; no lo compartas.
+- Los datos se guardan temporalmente en memoria del proceso Render. Si Render reinicia o se duerme, el agente debe seguir enviando datos y el panel volverá a llenarse.
+- Esta versión usa almacenamiento en memoria y está pensada para una instancia de Render. No es una solución de historial permanente ni multi-instancia.
+- El agente muestra métricas del computador Windows donde se ejecuta. El navegador no puede leerlas por sí solo.
+- Temperatura del procesador no está incluida porque depende del fabricante y del sensor disponible.

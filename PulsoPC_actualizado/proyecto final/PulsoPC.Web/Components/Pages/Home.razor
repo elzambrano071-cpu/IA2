@@ -1,0 +1,420 @@
+@page "/"
+@using System.Diagnostics
+@using System.IO
+@using System.Linq
+@implements IDisposable
+@rendermode InteractiveServer
+
+<PageTitle>PulsoPC - Monitor de Recursos</PageTitle>
+
+<div class="dashboard-container">
+    <aside class="sidebar">
+        <div class="logo-box">
+            <img src="images/logo-pulsopc.svg" alt="Logo PulsoPC" class="logo-img" />
+        </div>
+
+        <nav class="nav-menu">
+            <button type="button" class="nav-item @(PestanaActiva == "inicio" ? "active" : "")"
+                    @onclick='() => CambiarPestana("inicio")'>
+                <span class="icon">⌂</span> Inicio
+            </button>
+            <button type="button" class="nav-item @(PestanaActiva == "cpu" ? "active" : "")"
+                    @onclick='() => CambiarPestana("cpu")'>
+                <span class="icon">▣</span> Procesador
+            </button>
+            <button type="button" class="nav-item @(PestanaActiva == "ram" ? "active" : "")"
+                    @onclick='() => CambiarPestana("ram")'>
+                <span class="icon">⚡</span> Memoria RAM
+            </button>
+            <button type="button" class="nav-item @(PestanaActiva == "disco" ? "active" : "")"
+                    @onclick='() => CambiarPestana("disco")'>
+                <span class="icon">⛁</span> Almacenamiento
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="team-badge">
+                <p>Comfamiliar Nariño</p>
+                <small>Proyecto final</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <div>
+                <h1>¡Bienvenido de nuevo!</h1>
+                <p class="subtitle">Estado en tiempo real de tu computador (@NombreEquipo)</p>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn-outline" @onclick="ActualizarMetricasManual">↻ Actualizar ahora</button>
+                <span class="status-pill @ClaseEstadoGeneral">
+                    ● @EstadoGeneral
+                </span>
+            </div>
+        </header>
+
+        <section class="quick-actions" style="margin-bottom:18px;">
+            <div class="action-box">
+                <div>
+                    <h3>Conexión de este computador</h3>
+                    <p>@MensajeConexion</p>
+                    <p class="sub-detail">Código de conexión: <strong>@(string.IsNullOrEmpty(TokenConexion) ? "Preparando..." : TokenConexion)</strong></p>
+                    <p class="sub-detail">Abre el agente PulsoPC en Windows y pega este código. No lo compartas con otras personas.</p>
+                </div>
+                <button type="button" class="btn-outline" @onclick="CopiarToken" disabled="@string.IsNullOrEmpty(TokenConexion)">Copiar código</button>
+            </div>
+        </section>
+
+        @if (PestanaActiva == "inicio")
+        {
+            <div class="dashboard-grid">
+                <section class="health-panel">
+                    <div class="health-header">
+                        <span>♡ Salud PC</span>
+                        <span class="badge-good">@EstadoGeneral</span>
+                    </div>
+                    <div class="health-bar-wrapper">
+                        <div class="health-bar-track">
+                            <div class="health-bar-fill" style="height: @SaludPorcentaje%;"></div>
+                        </div>
+                        <div class="health-scale">
+                            <span>100%</span>
+                            <span>75%</span>
+                            <span>50%</span>
+                            <span>25%</span>
+                            <span>0%</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="cards-grid">
+                    <article class="metric-card" id="cpu-card">
+                        <div class="card-info">
+                            <div class="card-icon">▣</div>
+                            <h2>Procesador (CPU)</h2>
+                            <p class="spec-text">@NucleosCpu Núcleos lógicos</p>
+                            <button type="button" class="btn-card" @onclick='() => CambiarPestana("cpu")'>
+                                Ver más
+                            </button>
+                        </div>
+                        @RenderTacometro(CpuUsage, $"{CpuUsage}%", "CPU")
+                    </article>
+
+                    <article class="metric-card" id="ram-card">
+                        <div class="card-info">
+                            <div class="card-icon">⚡</div>
+                            <h2>Memoria RAM</h2>
+                            <p class="spec-text">@RamUsed.ToString("0.0") GB / @RamTotal.ToString("0.0") GB</p>
+                            <span class="sub-detail">Disponible: @RamAvailable.ToString("0.0") GB</span>
+                        </div>
+                        @RenderTacometro(RamPorcentaje, $"{RamPorcentaje}%", "RAM")
+                    </article>
+
+                    <article class="metric-card" id="disk-card">
+                        <div class="card-info">
+                            <div class="card-icon">⛁</div>
+                            <h2>Almacenamiento (@UnidadDisco)</h2>
+                            <p class="spec-text">@DiskUsed.ToString("0.0") GB / @DiskTotal.ToString("0.0") GB</p>
+                            <span class="sub-detail">Libre: @DiskFree.ToString("0.0") GB</span>
+                        </div>
+                        @RenderTacometro(DiskPorcentaje, $"{DiskPorcentaje}%", "DISCO")
+                    </article>
+
+                    <article class="metric-card">
+                        <div class="card-info">
+                            <div class="card-icon">⚙</div>
+                            <h2>Procesos Activos</h2>
+                            <p class="spec-text">@ProcesosActivos procesos en ejecución</p>
+                            <span class="sub-detail">SO: @SistemaOperativo</span>
+                        </div>
+                        @RenderTacometro(ProcesosPorcentaje, $"{ProcesosActivos}", "TAREAS")
+                    </article>
+                </section>
+            </div>
+
+            <section class="quick-actions">
+                <div class="action-box">
+                    <div>
+                        <h3>Actualización Automática</h3>
+                        <p>Refrescando sensores cada 2 segundos en tiempo real</p>
+                    </div>
+                    <span class="arrow-circle">✓</span>
+                </div>
+                <div class="action-box">
+                    <div>
+                        <h3>Arquitectura C# + Blazor</h3>
+                        <p>Integración nativa de System.Diagnostics y System.IO</p>
+                    </div>
+                    <span class="arrow-circle">›</span>
+                </div>
+            </section>
+        }
+        else if (PestanaActiva == "cpu")
+        {
+            <section class="cards-grid">
+                <article class="metric-card">
+                    <div class="card-info">
+                        <div class="card-icon">▣</div>
+                        <h2>Carga del Procesador</h2>
+                        <p class="spec-text">Núcleos lógicos: @NucleosCpu</p>
+                        <span class="sub-detail">Procesos activos: @ProcesosActivos</span>
+                    </div>
+                    @RenderTacometro(CpuUsage, $"{CpuUsage}%", "CPU")
+                </article>
+
+                <article class="metric-card">
+                    <div class="card-info">
+                        <div class="card-icon">⚙</div>
+                        <h2>Top Procesos por Memoria</h2>
+                        @if (TopProcesos.Count == 0)
+                        {
+                            <p class="spec-text">Sin datos disponibles</p>
+                        }
+                        else
+                        {
+                            @foreach (var p in TopProcesos)
+                            {
+                                <p class="spec-text">@p.Nombre — @p.MemoriaMb.ToString("0.0") MB</p>
+                            }
+                        }
+                    </div>
+                </article>
+            </section>
+        }
+        else if (PestanaActiva == "ram")
+        {
+            <section class="cards-grid">
+                <article class="metric-card">
+                    <div class="card-info">
+                        <div class="card-icon">⚡</div>
+                        <h2>Uso de Memoria RAM</h2>
+                        <p class="spec-text">En uso: @RamUsed.ToString("0.0") GB de @RamTotal.ToString("0.0") GB</p>
+                        <span class="sub-detail">Disponible: @RamAvailable.ToString("0.0") GB</span>
+                    </div>
+                    @RenderTacometro(RamPorcentaje, $"{RamPorcentaje}%", "RAM")
+                </article>
+
+                <article class="metric-card">
+                    <div class="card-info">
+                        <div class="card-icon">▣</div>
+                        <h2>Estado del Sistema</h2>
+                        <p class="spec-text">Equipo: @NombreEquipo</p>
+                        <span class="sub-detail">Salud estimada: @SaludPorcentaje%</span>
+                    </div>
+                </article>
+            </section>
+        }
+        else if (PestanaActiva == "disco")
+        {
+            <section class="cards-grid">
+                @foreach (var d in UnidadesDisco)
+                {
+                    <article class="metric-card">
+                        <div class="card-info">
+                            <div class="card-icon">⛁</div>
+                            <h2>Unidad @d.Nombre (@d.Formato)</h2>
+                            <p class="spec-text">@d.UsadoGb.ToString("0.0") GB / @d.TotalGb.ToString("0.0") GB</p>
+                            <span class="sub-detail">Libre: @d.LibreGb.ToString("0.0") GB</span>
+                        </div>
+                        @RenderTacometro(d.Porcentaje, $"{d.Porcentaje}%", d.Nombre)
+                    </article>
+                }
+            </section>
+        }
+    </main>
+</div>
+
+@code {
+    private string PestanaActiva = "inicio";
+    private string TokenConexion = "";
+    private string MensajeConexion = "Generando conexión segura para este navegador...";
+    private bool conectado = false;
+
+    private int CpuUsage = 0;
+    private double RamTotal = 0.0;
+    private double RamUsed = 0.0;
+    private double RamAvailable = 0.0;
+    private int RamPorcentaje = 0;
+
+    private string UnidadDisco = "—";
+    private double DiskTotal = 0.0;
+    private double DiskUsed = 0.0;
+    private double DiskFree = 0.0;
+    private int DiskPorcentaje = 0;
+
+    private string NombreEquipo = "Esperando agente";
+    private string SistemaOperativo = "—";
+    private int NucleosCpu = 0;
+    private int ProcesosActivos = 0;
+    private int ProcesosPorcentaje = 0;
+    private int SaludPorcentaje = 0;
+    private string EstadoGeneral = "Desconectado";
+    private string ClaseEstadoGeneral = "status-warn";
+
+    private record InfoProceso(string Nombre, double MemoriaMb);
+    private record InfoUnidad(string Nombre, string Formato, double TotalGb, double UsadoGb, double LibreGb, int Porcentaje);
+
+    private List<InfoProceso> TopProcesos = new();
+    private List<InfoUnidad> UnidadesDisco = new();
+    private System.Threading.Timer? timer;
+    private bool inicializado;
+    private DateTime ultimaActualizacionUtc = DateTime.MinValue;
+
+    private RenderFragment RenderTacometro(int porcentaje, string textoValor, string etiqueta) => __builder =>
+    {
+        int limpio = Math.Clamp(porcentaje, 0, 100);
+        string color = ObtenerColorConsumo(limpio);
+        double anguloAguja = -120.0 + (limpio / 100.0) * 240.0;
+        double escalaTotal = 192.69;
+        double offsetArco = escalaTotal - (limpio / 100.0) * escalaTotal;
+
+        <div class="cluster-gauge">
+            <svg class="cluster-svg" viewBox="0 0 120 120">
+                <circle class="cluster-ring-bg" cx="60" cy="60" r="46" />
+                <circle class="cluster-ticks" cx="60" cy="60" r="40" pathLength="100" />
+                <circle class="cluster-arc-fill"
+                        cx="60" cy="60" r="46"
+                        stroke="@color"
+                        stroke-dasharray="@escalaTotal.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) 289.03"
+                        stroke-dashoffset="@offsetArco.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)"
+                        transform="rotate(150 60 60)" />
+                <g class="cluster-needle-group" style="transform: rotate(@anguloAguja.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)deg);">
+                    <line class="cluster-needle" x1="60" y1="60" x2="60" y2="22" />
+                    <circle class="cluster-hub" cx="60" cy="60" r="5" />
+                </g>
+            </svg>
+            <div class="cluster-readout">
+                <span class="cluster-value" style="color: @color;">@textoValor</span>
+                <span class="cluster-label">@etiqueta</span>
+            </div>
+        </div>
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || inicializado) return;
+        inicializado = true;
+        try
+        {
+            TokenConexion = await JS.InvokeAsync<string>("pulsopc.getToken");
+            MensajeConexion = "Esperando que el agente local envíe las métricas...";
+            timer = new System.Threading.Timer(async _ =>
+            {
+                await InvokeAsync(() =>
+                {
+                    LeerDatosRecibidos();
+                    StateHasChanged();
+                });
+            }, null, 0, 2000);
+        }
+        catch
+        {
+            MensajeConexion = "No se pudo iniciar la conexión del navegador. Recarga la página.";
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void LeerDatosRecibidos()
+    {
+        if (string.IsNullOrWhiteSpace(TokenConexion)) return;
+        var datos = PulsoTelemetryStore.Get(TokenConexion);
+        if (datos == null)
+        {
+            conectado = false;
+            MensajeConexion = "Ejecuta el agente PulsoPC en este computador para comenzar.";
+            EstadoGeneral = "Esperando agente";
+            ClaseEstadoGeneral = "status-warn";
+            return;
+        }
+
+        ultimaActualizacionUtc = datos.TimestampUtc;
+        conectado = (DateTime.UtcNow - ultimaActualizacionUtc).TotalSeconds <= 8;
+        if (!conectado)
+        {
+            MensajeConexion = "Se perdió la comunicación con el agente. Comprueba que siga ejecutándose.";
+            EstadoGeneral = "Sin conexión";
+            ClaseEstadoGeneral = "status-warn";
+            CpuUsage = 0;
+            RamTotal = RamUsed = RamAvailable = 0;
+            RamPorcentaje = 0;
+            ProcesosActivos = 0;
+            DiskTotal = DiskUsed = DiskFree = 0;
+            DiskPorcentaje = 0;
+            return;
+        }
+
+        MensajeConexion = $"Conectado · última lectura {DateTime.Now:HH:mm:ss}";
+        NombreEquipo = datos.ComputerName;
+        SistemaOperativo = datos.OperatingSystem;
+        NucleosCpu = datos.LogicalProcessors;
+        CpuUsage = Math.Clamp((int)Math.Round(datos.CpuPercent), 0, 100);
+        RamTotal = datos.RamTotalGb;
+        RamUsed = datos.RamUsedGb;
+        RamAvailable = datos.RamAvailableGb;
+        RamPorcentaje = Math.Clamp((int)Math.Round(datos.RamPercent), 0, 100);
+        ProcesosActivos = datos.ProcessCount;
+        ProcesosPorcentaje = Math.Clamp((ProcesosActivos * 100) / 250, 5, 100);
+
+        UnidadesDisco = datos.Drives.Select(d => new InfoUnidad(
+            d.Name, d.Format, d.TotalGb, d.UsedGb, d.FreeGb,
+            Math.Clamp((int)Math.Round(d.Percent), 0, 100))).ToList();
+
+        var principal = UnidadesDisco.FirstOrDefault(d => d.Nombre.StartsWith("C", StringComparison.OrdinalIgnoreCase))
+                        ?? UnidadesDisco.FirstOrDefault();
+        if (principal != null)
+        {
+            UnidadDisco = principal.Nombre;
+            DiskTotal = principal.TotalGb;
+            DiskUsed = principal.UsadoGb;
+            DiskFree = principal.LibreGb;
+            DiskPorcentaje = principal.Porcentaje;
+        }
+
+        TopProcesos = datos.TopProcesses.Select(p => new InfoProceso(p.Name, p.MemoryMb)).ToList();
+
+        int cargaPromedio = (CpuUsage + RamPorcentaje) / 2;
+        SaludPorcentaje = Math.Clamp(100 - cargaPromedio, 0, 100);
+        if (cargaPromedio >= 75)
+        {
+            EstadoGeneral = "Crítico";
+            ClaseEstadoGeneral = "status-crit";
+        }
+        else if (cargaPromedio >= 45)
+        {
+            EstadoGeneral = "Moderado";
+            ClaseEstadoGeneral = "status-warn";
+        }
+        else
+        {
+            EstadoGeneral = "Óptimo";
+            ClaseEstadoGeneral = "status-good";
+        }
+    }
+
+    private void CambiarPestana(string pestana) => PestanaActiva = pestana;
+
+    private void ActualizarMetricasManual() => LeerDatosRecibidos();
+
+    private async Task CopiarToken()
+    {
+        if (!string.IsNullOrEmpty(TokenConexion))
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", TokenConexion);
+    }
+
+    private string ObtenerColorConsumo(int porcentaje)
+    {
+        if (porcentaje >= 75) return "#ef4444";
+        if (porcentaje >= 45) return "#eab308";
+        return "#22c55e";
+    }
+
+    public void Dispose()
+    {
+        timer?.Change(Timeout.Infinite, Timeout.Infinite);
+        timer?.Dispose();
+        timer = null;
+    }
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+}
