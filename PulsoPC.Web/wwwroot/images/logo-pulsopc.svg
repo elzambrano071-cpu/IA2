@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 116" width="380" height="116">
+  <defs>
+    
+    <linearGradient id="pulsoGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="55%" stop-color="#eab308" />
+      <stop offset="100%" stop-color="#ef4444" />
+    </linearGradient>
+
+    <style>
+      .autores-texto {
+        font-family: 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+        font-size: 14px;
+        font-weight: 800;
+        fill: #38bdf8;
+        letter-spacing: 0.4px;
+      }
+      .marca-titulo {
+        font-family: 'Impact', 'Arial Black', 'Trebuchet MS', sans-serif;
+        font-size: 32px;
+        font-weight: 900;
+        fill: #f8fafc;
+        letter-spacing: 1.5px;
+      }
+      .marca-sub {
+        font-family: 'Trebuchet MS', 'Consolas', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        fill: #94a3b8;
+        letter-spacing: 2.6px;
+      }
+      .onda-pulso {
+        stroke-dasharray: 120;
+        stroke-dashoffset: 120;
+        animation: trazoPulso 2.2s linear infinite;
+      }
+      .caja-pulso {
+        transform-origin: 40px 68px;
+        animation: latidoCaja 2.2s ease-in-out infinite;
+      }
+      @keyframes trazoPulso {
+        0% {
+          stroke-dashoffset: 120;
+          opacity: 0.45;
+        }
+        50% {
+          stroke-dashoffset: 0;
+          opacity: 1;
+        }
+        100% {
+          stroke-dashoffset: -120;
+          opacity: 0.45;
+        }
+      }
+      @keyframes latidoCaja {
+        0%, 100% { transform: scale(1); }
+        45% { transform: scale(1.04); }
+      }
+    </style>
+  </defs>
+
+  
+  <text x="12" y="20" class="autores-texto">By Kevin Valero and Mauricio Zambrano</text>
+
+  
+  <g class="caja-pulso">
+    <rect x="12" y="38" width="58" height="58" rx="14" fill="#0d131c" stroke="url(#pulsoGrad)" stroke-width="2.6" />
+    <polyline class="onda-pulso" points="19,67 28,67 33,50 40,83 46,58 51,67 62,67" fill="none" stroke="url(#pulsoGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  
+  <text x="84" y="72" class="marca-titulo">
+    PULSO<tspan fill="#38bdf8">PC</tspan>
+  </text>
+  <text x="85" y="92" class="marca-sub">
+    PULSE // MONITOR
+  </text>
+</svg>

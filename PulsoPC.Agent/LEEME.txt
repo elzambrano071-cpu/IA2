@@ -1,0 +1,16 @@
+PulsoPC Agent - Windows x64
+
+1. En Render, crea una variable de entorno llamada PULSOPC_AGENT_KEY.
+2. Asigna una clave larga y aleatoria (no uses una clave pública).
+3. Copia exactamente esa misma clave en appsettings.json, en ApiKey.
+4. Publica PulsoPC.Web y descarga la carpeta de publicación del agente.
+5. Ejecuta PulsoPC.Agent.exe en cada PC Windows que quieras monitorear.
+
+El agente envía CPU, RAM, unidades, procesos principales y datos del sistema cada 2 segundos.
+El panel web muestra el último computador que envió datos.
+
+IMPORTANTE:
+- Este primer prototipo almacena las métricas en memoria. Si Render reinicia la instancia, se pierden las lecturas anteriores hasta que el agente vuelva a enviar.
+- Para varios usuarios/equipos con paneles separados, falta agregar inicio de sesión y asociación de equipos por usuario.
+- La clave compartida es una protección básica para pruebas, no un mecanismo final de identidad de usuarios. No publiques el archivo appsettings.json con una clave real en un repositorio público.
+- El agente está preparado para Windows x64. Para generar el ejecutable se requiere el SDK .NET 11 correspondiente.
